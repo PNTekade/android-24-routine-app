@@ -74,7 +74,7 @@ class DriveSyncManager {
             .post(multipartBody.toRequestBody("multipart/related; boundary=$boundary".toMediaType()))
             .build()
 
-        client.newCall(request).execute().use { it.isSuccessful }
+        return client.newCall(request).execute().use { it.isSuccessful }
     }
 
     private fun updateFile(accessToken: String, fileId: String, jsonContent: String): Boolean {
@@ -84,6 +84,6 @@ class DriveSyncManager {
             .patch(jsonContent.toRequestBody("application/json; charset=UTF-8".toMediaType()))
             .build()
 
-        client.newCall(request).execute().use { it.isSuccessful }
+        return client.newCall(request).execute().use { it.isSuccessful }
     }
 }
