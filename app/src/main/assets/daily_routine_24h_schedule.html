@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>24-Hour Daily Routine Schedule</title>
+  <style>
+    :root {
+      --bg: #f4f6fb; --surface: #ffffff; --surface-subtle: #f8fafc;
+      --text: #0f172a; --text-muted: #475569; --border: #e2e8f0;
+      --accent: #4f46e5; --accent-soft: #eef2ff;
+      --shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.12); --radius: 16px;
+      --cat-sleep-bg: #ede9fe; --cat-sleep-fg: #5b21b6;
+      --cat-health-bg: #dcfce7; --cat-health-fg: #166534;
+      --cat-work-bg: #dbeafe; --cat-work-fg: #1d4ed8;
+      --cat-admin-bg: #fef3c7; --cat-admin-fg: #92400e;
+      --cat-meals-bg: #ffedd5; --cat-meals-fg: #9a3412;
+      --cat-personal-bg: #fce7f3; --cat-personal-fg: #9d174d;
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120; --surface: #111827; --surface-subtle: #1e293b;
+      --text: #f8fafc; --text-muted: #94a3b8; --border: #1f2937;
+      --accent: #818cf8; --accent-soft: rgba(129, 140, 248, 0.15);
+      --shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+      --cat-sleep-bg: rgba(139, 92, 246, 0.2); --cat-sleep-fg: #c4b5fd;
+      --cat-health-bg: rgba(34, 197, 94, 0.18); --cat-health-fg: #86efac;
+      --cat-work-bg: rgba(59, 130, 246, 0.2); --cat-work-fg: #93c5fd;
+      --cat-admin-bg: rgba(245, 158, 11, 0.2); --cat-admin-fg: #fcd34d;
+      --cat-meals-bg: rgba(249, 115, 22, 0.2); --cat-meals-fg: #fdba74;
+      --cat-personal-bg: rgba(236, 72, 153, 0.2); --cat-personal-fg: #f9a8d4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.5;
+      padding: 16px 12px 48px; transition: background 0.25s, color 0.25s;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .hero {
+      background: linear-gradient(135deg, #312e81 0%, #4f46e5 52%, #0ea5e9 100%);
+      color: #fff; border-radius: 20px; padding: 24px 20px;
+      box-shadow: 0 20px 45px -18px rgba(79, 70, 229, 0.5);
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 16px; margin-bottom: 18px;
+    }
+    .hero-title h1 { font-size: clamp(1.4rem, 4vw, 2rem); font-weight: 800; margin-bottom: 4px; }
+    .hero-title p { font-size: 0.9rem; opacity: 0.9; max-width: 540px; }
+    .hero-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+    .status-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .live-clock, .sync-badge {
+      background: rgba(255, 255, 255, 0.18); backdrop-filter: blur(8px);
+      padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.14);
+      color: #fff; padding: 7px 12px; border-radius: 10px; font-size: 0.82rem;
+      font-weight: 600; cursor: pointer;
+    }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px; margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow);
+    }
+    .stat-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 700; }
+    .stat-value { font-size: 1.2rem; font-weight: 800; }
+    .stat-sub { font-size: 0.74rem; color: var(--text-muted); }
+    .progress-card, .controls, .period-section {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); margin-bottom: 18px; box-shadow: var(--shadow);
+    }
+    .progress-card { padding: 14px 16px; }
+    .progress-header { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.88rem; font-weight: 600; }
+    .progress-track { height: 10px; background: var(--surface-subtle); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #4f46e5, #06b6d4); border-radius: 999px; transition: width 0.3s; }
+    .controls { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+    .search-box input {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface-subtle);
+      color: var(--text); font-size: 0.9rem; outline: none;
+    }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill {
+      border: 1px solid var(--border); background: var(--surface-subtle);
+      color: var(--text-muted); padding: 6px 11px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    }
+    .pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .period-section { overflow: hidden; }
+    .period-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 16px; background: var(--surface-subtle); border-bottom: 1px solid var(--border);
+    }
+    .period-header h2 { font-size: 1rem; font-weight: 800; }
+    .period-range { font-size: 0.76rem; font-weight: 600; color: var(--text-muted); }
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      text-align: left; font-size: 0.72rem; text-transform: uppercase;
+      color: var(--text-muted); padding: 10px 12px; border-bottom: 1px solid var(--border);
+    }
+    tbody tr { border-bottom: 1px solid var(--border); }
+    tbody tr.current-slot { background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); }
+    tbody tr.completed .activity-text { text-decoration: line-through; opacity: 0.55; }
+    td { padding: 9px 12px; vertical-align: middle; font-size: 0.88rem; }
+    .col-check { width: 40px; text-align: center; }
+    .slot-checkbox { width: 18px; height: 18px; accent-color: var(--accent); }
+    .col-time { width: 165px; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+    .now-badge {
+      display: inline-block; margin-left: 4px; background: var(--accent); color: #fff;
+      font-size: 0.62rem; font-weight: 800; padding: 2px 5px; border-radius: 999px;
+    }
+    .col-cat { width: 140px; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+    .badge-sleep { background: var(--cat-sleep-bg); color: var(--cat-sleep-fg); }
+    .badge-health { background: var(--cat-health-bg); color: var(--cat-health-fg); }
+    .badge-work { background: var(--cat-work-bg); color: var(--cat-work-fg); }
+    .badge-admin { background: var(--cat-admin-bg); color: var(--cat-admin-fg); }
+    .badge-meals { background: var(--cat-meals-bg); color: var(--cat-meals-fg); }
+    .badge-personal { background: var(--cat-personal-bg); color: var(--cat-personal-fg); }
+    .activity-text { outline: none; border-radius: 6px; padding: 2px 5px; }
+    .activity-text:focus { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent); }
+    @media (max-width: 680px) {
+      .col-cat { display: none; }
+      .col-time { width: 138px; font-size: 0.8rem; }
+      td, thead th { padding: 8px 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="hero-title">
+        <h1>24-Hour Daily Routine</h1>
+        <p>96 time-blocked 15-minute slots with automatic Google Drive cloud sync.</p>
+      </div>
+      <div class="hero-meta">
+        <div class="status-row">
+          <div class="live-clock" id="liveClock">--:--:--</div>
+          <div class="sync-badge" id="syncStatus">Local Storage</div>
+        </div>
+        <div class="hero-actions">
+          <button class="btn" id="syncDriveBtn" type="button">Sync Drive</button>
+          <button class="btn" id="themeToggle" type="button">Dark Mode</button>
+          <button class="btn" id="jumpNowBtn" type="button">Jump to Now</button>
+          <button class="btn" id="resetBtn" type="button">Reset</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="stats-grid" id="statsGrid"></section>
+
+    <section class="progress-card">
+      <div class="progress-header">
+        <span>Daily Completion Progress</span>
+        <span id="progressText">0 / 96 slots (0%)</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </section>
+
+    <section class="controls">
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Search activities or times..." />
+      </div>
+      <div class="filter-pills" id="filterPills">
+        <button class="pill active" data-cat="all" type="button">All (96)</button>
+        <button class="pill" data-cat="sleep" type="button">Sleep</button>
+        <button class="pill" data-cat="health" type="button">Health</button>
+        <button class="pill" data-cat="work" type="button">Deep Work</button>
+        <button class="pill" data-cat="admin" type="button">Admin</button>
+        <button class="pill" data-cat="meals" type="button">Meals</button>
+        <button class="pill" data-cat="personal" type="button">Personal</button>
+      </div>
+    </section>
+
+    <main id="scheduleContainer"></main>
+  </div>
+
+  <script>
+    const DEFAULT_SLOTS = [{"id": 0, "time": "12:00 AM – 12:15 AM", "activity": "Sleep (Deep Rest)", "category": "sleep", "period": "night"}, {"id": 1, "time": "12:15 AM – 12:30 AM", "activity": "Sleep (Deep Rest)", "category": "sleep", "period": "night"}, {"id": 2, "time": "12:30 AM – 12:45 AM", "activity": "Sleep (Deep Rest)", "category": "sleep", "period": "night"}, {"id": 3, "time": "12:45 AM – 1:00 AM", "activity": "Sleep (Deep Rest)", "category": "sleep", "period": "night"}, {"id": 4, "time": "1:00 AM – 1:15 AM", "activity": "Sleep (Deep Rest)", "category": "sleep", "period": "night"}, {"id": 5, "time": "1:15 AM – 1:30 AM", "activity": "Sleep (Deep Rest)", "category": "sleep", "period": "night"}, {"id": 6, "time": "1:30 AM – 1:45 AM", "activity": "Sleep (Deep Rest)", "category": "sleep", "period": "night"}, {"id": 7, "time": "1:45 AM – 2:00 AM", "activity": "Sleep (Deep Rest)", "category": "sleep", "period": "night"}, {"id": 8, "time": "2:00 AM – 2:15 AM", "activity": "Sleep (Deep Rest)", "category": "sleep", "period": "night"}, {"id": 9, "time": "2:15 AM – 2:30 AM", "activity": "Sleep (Deep Rest)", "category": "sleep", "period": "night"}, {"id": 10, "time": "2:30 AM – 2:45 AM", "activity": "Sleep (Deep Rest)", "category": "sleep", "period": "night"}, {"id": 11, "time": "2:45 AM – 3:00 AM", "activity": "Sleep (Deep Rest)", "category": "sleep", "period": "night"}, {"id": 12, "time": "3:00 AM – 3:15 AM", "activity": "Sleep (Deep Rest)", "category": "sleep", "period": "night"}, {"id": 13, "time": "3:15 AM – 3:30 AM", "activity": "Sleep (Deep Rest)", "category": "sleep", "period": "night"}, {"id": 14, "time": "3:30 AM – 3:45 AM", "activity": "Sleep (Deep Rest)", "category": "sleep", "period": "night"}, {"id": 15, "time": "3:45 AM – 4:00 AM", "activity": "Sleep (Deep Rest)", "category": "sleep", "period": "night"}, {"id": 16, "time": "4:00 AM – 4:15 AM", "activity": "Sleep (Deep Rest)", "category": "sleep", "period": "night"}, {"id": 17, "time": "4:15 AM – 4:30 AM", "activity": "Sleep (Deep Rest)", "category": "sleep", "period": "night"}, {"id": 18, "time": "4:30 AM – 4:45 AM", "activity": "Sleep (Deep Rest)", "category": "sleep", "period": "night"}, {"id": 19, "time": "4:45 AM – 5:00 AM", "activity": "Sleep (Deep Rest)", "category": "sleep", "period": "night"}, {"id": 20, "time": "5:00 AM – 5:15 AM", "activity": "Sleep (REM Cycle)", "category": "sleep", "period": "night"}, {"id": 21, "time": "5:15 AM – 5:30 AM", "activity": "Sleep (REM Cycle)", "category": "sleep", "period": "night"}, {"id": 22, "time": "5:30 AM – 5:45 AM", "activity": "Sleep (REM Cycle)", "category": "sleep", "period": "night"}, {"id": 23, "time": "5:45 AM – 6:00 AM", "activity": "Sleep (Light Sleep / Wake Transition)", "category": "sleep", "period": "night"}, {"id": 24, "time": "6:00 AM – 6:15 AM", "activity": "Wake up, drink water, make bed", "category": "health", "period": "morning"}, {"id": 25, "time": "6:15 AM – 6:30 AM", "activity": "Freshen up & morning hygiene", "category": "health", "period": "morning"}, {"id": 26, "time": "6:30 AM – 6:45 AM", "activity": "Warm-up & dynamic stretching", "category": "health", "period": "morning"}, {"id": 27, "time": "6:45 AM – 7:00 AM", "activity": "Workout (cardio / strength training)", "category": "health", "period": "morning"}, {"id": 28, "time": "7:00 AM – 7:15 AM", "activity": "Workout (continued)", "category": "health", "period": "morning"}, {"id": 29, "time": "7:15 AM – 7:30 AM", "activity": "Cool-down & stretching", "category": "health", "period": "morning"}, {"id": 30, "time": "7:30 AM – 7:45 AM", "activity": "Shower & get dressed", "category": "health", "period": "morning"}, {"id": 31, "time": "7:45 AM – 8:00 AM", "activity": "Prepare breakfast", "category": "meals", "period": "morning"}, {"id": 32, "time": "8:00 AM – 8:15 AM", "activity": "Eat breakfast", "category": "meals", "period": "morning"}, {"id": 33, "time": "8:15 AM – 8:30 AM", "activity": "Clean up & morning coffee/tea", "category": "meals", "period": "morning"}, {"id": 34, "time": "8:30 AM – 8:45 AM", "activity": "Review daily goals & prioritize top 3 tasks", "category": "admin", "period": "morning"}, {"id": 35, "time": "8:45 AM – 9:00 AM", "activity": "Check urgent messages & calendar", "category": "admin", "period": "morning"}, {"id": 36, "time": "9:00 AM – 9:15 AM", "activity": "Deep Work Block 1 (high-priority task)", "category": "work", "period": "morning"}, {"id": 37, "time": "9:15 AM – 9:30 AM", "activity": "Deep Work Block 1 (continued)", "category": "work", "period": "morning"}, {"id": 38, "time": "9:30 AM – 9:45 AM", "activity": "Deep Work Block 1 (continued)", "category": "work", "period": "morning"}, {"id": 39, "time": "9:45 AM – 10:00 AM", "activity": "Deep Work Block 1 (continued)", "category": "work", "period": "morning"}, {"id": 40, "time": "10:00 AM – 10:15 AM", "activity": "Deep Work Block 1 (continued)", "category": "work", "period": "morning"}, {"id": 41, "time": "10:15 AM – 10:30 AM", "activity": "Deep Work Block 1 (wrap up & save progress)", "category": "work", "period": "morning"}, {"id": 42, "time": "10:30 AM – 10:45 AM", "activity": "Short break: hydrate, stretch, step away from screen", "category": "meals", "period": "morning"}, {"id": 43, "time": "10:45 AM – 11:00 AM", "activity": "Respond to emails & team messages", "category": "admin", "period": "morning"}, {"id": 44, "time": "11:00 AM – 11:15 AM", "activity": "Meetings / collaborative work", "category": "admin", "period": "morning"}, {"id": 45, "time": "11:15 AM – 11:30 AM", "activity": "Meetings / collaborative work (continued)", "category": "admin", "period": "morning"}, {"id": 46, "time": "11:30 AM – 11:45 AM", "activity": "Deep Work Block 2 (secondary priority)", "category": "work", "period": "morning"}, {"id": 47, "time": "11:45 AM – 12:00 PM", "activity": "Deep Work Block 2 (continued)", "category": "work", "period": "morning"}, {"id": 48, "time": "12:00 PM – 12:15 PM", "activity": "Deep Work Block 2 (continued)", "category": "work", "period": "afternoon"}, {"id": 49, "time": "12:15 PM – 12:30 PM", "activity": "Deep Work Block 2 (wrap up)", "category": "work", "period": "afternoon"}, {"id": 50, "time": "12:30 PM – 12:45 PM", "activity": "Prepare or get lunch", "category": "meals", "period": "afternoon"}, {"id": 51, "time": "12:45 PM – 1:00 PM", "activity": "Eat lunch (screen-free)", "category": "meals", "period": "afternoon"}, {"id": 52, "time": "1:00 PM – 1:15 PM", "activity": "Light walk / fresh air", "category": "health", "period": "afternoon"}, {"id": 53, "time": "1:15 PM – 1:30 PM", "activity": "Mental reset / brief rest", "category": "meals", "period": "afternoon"}, {"id": 54, "time": "1:30 PM – 1:45 PM", "activity": "Admin tasks & quick follow-ups", "category": "admin", "period": "afternoon"}, {"id": 55, "time": "1:45 PM – 2:00 PM", "activity": "Review afternoon schedule & prep materials", "category": "admin", "period": "afternoon"}, {"id": 56, "time": "2:00 PM – 2:15 PM", "activity": "Deep Work Block 3 (project execution)", "category": "work", "period": "afternoon"}, {"id": 57, "time": "2:15 PM – 2:30 PM", "activity": "Deep Work Block 3 (continued)", "category": "work", "period": "afternoon"}, {"id": 58, "time": "2:30 PM – 2:45 PM", "activity": "Deep Work Block 3 (continued)", "category": "work", "period": "afternoon"}, {"id": 59, "time": "2:45 PM – 3:00 PM", "activity": "Deep Work Block 3 (continued)", "category": "work", "period": "afternoon"}, {"id": 60, "time": "3:00 PM – 3:15 PM", "activity": "Deep Work Block 3 (continued)", "category": "work", "period": "afternoon"}, {"id": 61, "time": "3:15 PM – 3:30 PM", "activity": "Deep Work Block 3 (wrap up)", "category": "work", "period": "afternoon"}, {"id": 62, "time": "3:30 PM – 3:45 PM", "activity": "Afternoon break & healthy snack", "category": "meals", "period": "afternoon"}, {"id": 63, "time": "3:45 PM – 4:00 PM", "activity": "Skill building / reading industry updates", "category": "work", "period": "afternoon"}, {"id": 64, "time": "4:00 PM – 4:15 PM", "activity": "Collaborative tasks / calls / reviews", "category": "admin", "period": "afternoon"}, {"id": 65, "time": "4:15 PM – 4:30 PM", "activity": "Collaborative tasks / calls / reviews (continued)", "category": "admin", "period": "afternoon"}, {"id": 66, "time": "4:30 PM – 4:45 PM", "activity": "Clear inbox & tie up loose ends", "category": "admin", "period": "afternoon"}, {"id": 67, "time": "4:45 PM – 5:00 PM", "activity": "Log completed tasks & plan tomorrow's priorities", "category": "admin", "period": "afternoon"}, {"id": 68, "time": "5:00 PM – 5:15 PM", "activity": "Shut down workstation & tidy desk", "category": "admin", "period": "afternoon"}, {"id": 69, "time": "5:15 PM – 5:30 PM", "activity": "Commute / transition from work to personal time", "category": "personal", "period": "afternoon"}, {"id": 70, "time": "5:30 PM – 5:45 PM", "activity": "Relax / hydrate / change clothes", "category": "personal", "period": "afternoon"}, {"id": 71, "time": "5:45 PM – 6:00 PM", "activity": "Light household chores or errands", "category": "personal", "period": "afternoon"}, {"id": 72, "time": "6:00 PM – 6:15 PM", "activity": "Evening walk, light yoga, or outdoor time", "category": "health", "period": "evening"}, {"id": 73, "time": "6:15 PM – 6:30 PM", "activity": "Evening walk / outdoor time (continued)", "category": "health", "period": "evening"}, {"id": 74, "time": "6:30 PM – 6:45 PM", "activity": "Personal hobby / creative project", "category": "personal", "period": "evening"}, {"id": 75, "time": "6:45 PM – 7:00 PM", "activity": "Personal hobby / creative project (continued)", "category": "personal", "period": "evening"}, {"id": 76, "time": "7:00 PM – 7:15 PM", "activity": "Prepare dinner", "category": "meals", "period": "evening"}, {"id": 77, "time": "7:15 PM – 7:30 PM", "activity": "Prepare dinner (continued)", "category": "meals", "period": "evening"}, {"id": 78, "time": "7:30 PM – 7:45 PM", "activity": "Eat dinner", "category": "meals", "period": "evening"}, {"id": 79, "time": "7:45 PM – 8:00 PM", "activity": "Eat dinner (continued)", "category": "meals", "period": "evening"}, {"id": 80, "time": "8:00 PM – 8:15 PM", "activity": "Clean kitchen & dishes", "category": "personal", "period": "evening"}, {"id": 81, "time": "8:15 PM – 8:30 PM", "activity": "Quality time with family / friends / phone calls", "category": "personal", "period": "evening"}, {"id": 82, "time": "8:30 PM – 8:45 PM", "activity": "Leisure time (show, music, or gaming)", "category": "personal", "period": "evening"}, {"id": 83, "time": "8:45 PM – 9:00 PM", "activity": "Leisure time (continued)", "category": "personal", "period": "evening"}, {"id": 84, "time": "9:00 PM – 9:15 PM", "activity": "Leisure time (continued)", "category": "personal", "period": "evening"}, {"id": 85, "time": "9:15 PM – 9:30 PM", "activity": "Prep for tomorrow (clothes, bag, essentials)", "category": "personal", "period": "evening"}, {"id": 86, "time": "9:30 PM – 9:45 PM", "activity": "Quick tidy-up of living space", "category": "personal", "period": "evening"}, {"id": 87, "time": "9:45 PM – 10:00 PM", "activity": "Digital sunset: dim lights, put away work devices", "category": "health", "period": "evening"}, {"id": 88, "time": "10:00 PM – 10:15 PM", "activity": "Nighttime hygiene & skincare routine", "category": "health", "period": "evening"}, {"id": 89, "time": "10:15 PM – 10:30 PM", "activity": "Journaling / gratitude / reflection", "category": "personal", "period": "evening"}, {"id": 90, "time": "10:30 PM – 10:45 PM", "activity": "Read a physical book", "category": "personal", "period": "evening"}, {"id": 91, "time": "10:45 PM – 11:00 PM", "activity": "Breathing exercises / wind down in bed", "category": "health", "period": "evening"}, {"id": 92, "time": "11:00 PM – 11:15 PM", "activity": "Lights out — Sleep", "category": "sleep", "period": "evening"}, {"id": 93, "time": "11:15 PM – 11:30 PM", "activity": "Sleep", "category": "sleep", "period": "evening"}, {"id": 94, "time": "11:30 PM – 11:45 PM", "activity": "Sleep", "category": "sleep", "period": "evening"}, {"id": 95, "time": "11:45 PM – 12:00 AM", "activity": "Sleep", "category": "sleep", "period": "evening"}];
+    const PERIODS = [
+      { id: "night", title: "Night & Early Morning", range: "12:00 AM – 6:00 AM", icon: "🌙" },
+      { id: "morning", title: "Morning", range: "6:00 AM – 12:00 PM", icon: "☀️" },
+      { id: "afternoon", title: "Afternoon", range: "12:00 PM – 6:00 PM", icon: "⚡" },
+      { id: "evening", title: "Evening & Night", range: "6:00 PM – 12:00 AM", icon: "🌆" }
+    ];
+    const CATEGORY_META = {
+      sleep: { label: "Sleep & Rest", badge: "badge-sleep" },
+      health: { label: "Health & Fitness", badge: "badge-health" },
+      work: { label: "Deep Work", badge: "badge-work" },
+      admin: { label: "Admin & Meetings", badge: "badge-admin" },
+      meals: { label: "Meals & Breaks", badge: "badge-meals" },
+      personal: { label: "Personal & Leisure", badge: "badge-personal" }
+    };
+
+    const STORAGE_KEY = "daily_routine_15min_v1";
+    const THEME_KEY = "daily_routine_theme_v1";
+    let savedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    let activeCategory = "all";
+    let searchQuery = "";
+
+    function setSyncBadge(text) {
+      document.getElementById("syncStatus").textContent = text;
+    }
+
+    function getCurrentSlotIndex() {
+      const now = new Date();
+      return now.getHours() * 4 + Math.floor(now.getMinutes() / 15);
+    }
+
+    function saveState() {
+      const serialized = JSON.stringify(savedState);
+      localStorage.setItem(STORAGE_KEY, serialized);
+      updateProgress();
+      if (window.AndroidDriveBridge) {
+        setSyncBadge("Syncing to Drive...");
+        window.AndroidDriveBridge.saveToDrive(serialized);
+      }
+    }
+
+    window.onDriveDataLoaded = function(driveJson) {
+      try {
+        const parsed = JSON.parse(driveJson);
+        if (parsed && typeof parsed === "object") {
+          savedState = parsed;
+          localStorage.setItem(STORAGE_KEY, driveJson);
+          renderSchedule();
+          setSyncBadge("Drive Synced");
+        }
+      } catch (err) {
+        setSyncBadge("Drive Sync Error");
+      }
+    };
+
+    window.onDriveSyncStatus = function(statusText) {
+      setSyncBadge(statusText);
+    };
+
+    function renderStats() {
+      const counts = {};
+      DEFAULT_SLOTS.forEach(s => counts[s.category] = (counts[s.category] || 0) + 1);
+      document.getElementById("statsGrid").innerHTML = Object.entries(CATEGORY_META).map(([key, meta]) => {
+        const slots = counts[key] || 0;
+        const hours = (slots * 15) / 60;
+        return `<div class="stat-card"><div class="stat-label">${meta.label}</div><div class="stat-value">${hours % 1 === 0 ? hours : hours.toFixed(2)} hrs</div><div class="stat-sub">${slots} slots</div></div>`;
+      }).join("");
+    }
+
+    function updateProgress() {
+      const completedCount = Object.values(savedState).filter(v => v && v.done).length;
+      const pct = Math.round((completedCount / DEFAULT_SLOTS.length) * 100);
+      document.getElementById("progressText").textContent = `${completedCount} / ${DEFAULT_SLOTS.length} slots (${pct}%)`;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+    }
+
+    function renderSchedule() {
+      const container = document.getElementById("scheduleContainer");
+      const currentIdx = getCurrentSlotIndex();
+      const q = searchQuery.trim().toLowerCase();
+
+      container.innerHTML = PERIODS.map(period => {
+        const periodSlots = DEFAULT_SLOTS.filter(slot => {
+          if (slot.period !== period.id) return false;
+          if (activeCategory !== "all" && slot.category !== activeCategory) return false;
+          const text = (savedState[slot.id]?.activity ?? slot.activity).toLowerCase();
+          if (q && !text.includes(q) && !slot.time.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        if (!periodSlots.length) return "";
+        const rows = periodSlots.map(slot => {
+          const entry = savedState[slot.id] || {};
+          const activityText = entry.activity ?? slot.activity;
+          const isDone = Boolean(entry.done);
+          const isCurrent = slot.id === currentIdx;
+          const meta = CATEGORY_META[slot.category];
+          return `<tr id="slot-${slot.id}" class="${isCurrent ? "current-slot" : ""} ${isDone ? "completed" : ""}">
+            <td class="col-check"><input class="slot-checkbox" type="checkbox" data-id="${slot.id}" ${isDone ? "checked" : ""} /></td>
+            <td class="col-time">${slot.time}${isCurrent ? '<span class="now-badge">NOW</span>' : ''}</td>
+            <td class="col-cat"><span class="badge ${meta.badge}">${meta.label}</span></td>
+            <td><div class="activity-text" contenteditable="true" data-id="${slot.id}" spellcheck="false">${activityText}</div></td>
+          </tr>`;
+        }).join("");
+        return `<section class="period-section"><div class="period-header"><h2>${period.icon} ${period.title}</h2><span class="period-range">${period.range}</span></div><table><thead><tr><th class="col-check">✓</th><th class="col-time">Time</th><th class="col-cat">Category</th><th>Activity</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+      }).join("");
+
+      document.querySelectorAll(".slot-checkbox").forEach(cb => cb.addEventListener("change", e => {
+        const id = e.target.dataset.id;
+        savedState[id] = { ...(savedState[id] || {}), done: e.target.checked };
+        document.getElementById(`slot-${id}`).classList.toggle("completed", e.target.checked);
+        saveState();
+      }));
+      document.querySelectorAll(".activity-text").forEach(el => el.addEventListener("blur", e => {
+        const id = e.target.dataset.id;
+        savedState[id] = { ...(savedState[id] || {}), activity: e.target.textContent.trim() };
+        saveState();
+      }));
+      updateProgress();
+    }
+
+    function updateClock() {
+      document.getElementById("liveClock").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    document.getElementById("filterPills").addEventListener("click", e => {
+      const btn = e.target.closest(".pill");
+      if (!btn) return;
+      document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      activeCategory = btn.dataset.cat;
+      renderSchedule();
+    });
+    document.getElementById("searchInput").addEventListener("input", e => { searchQuery = e.target.value; renderSchedule(); });
+    document.getElementById("syncDriveBtn").addEventListener("click", () => {
+      if (window.AndroidDriveBridge) {
+        setSyncBadge("Connecting Drive...");
+        window.AndroidDriveBridge.requestSync();
+      } else {
+        alert("Google Drive sync works inside the Android app.");
+      }
+    });
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      document.getElementById("themeToggle").textContent = theme === "dark" ? "Light Mode" : "Dark Mode";
+      localStorage.setItem(THEME_KEY, theme);
+    }
+    document.getElementById("themeToggle").addEventListener("click", () => applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"));
+    document.getElementById("jumpNowBtn").addEventListener("click", () => {
+      const el = document.getElementById(`slot-${getCurrentSlotIndex()}`);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (confirm("Reset all checkboxes and edits?")) {
+        savedState = {};
+        saveState();
+        renderSchedule();
+      }
+    });
+
+    applyTheme(localStorage.getItem(THEME_KEY) || "light");
+    renderStats();
+    renderSchedule();
+    updateClock();
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>
