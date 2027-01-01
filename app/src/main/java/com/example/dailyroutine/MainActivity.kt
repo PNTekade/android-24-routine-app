@@ -1,127 +1,146 @@
 package com.example.dailyroutine
 
+import android.Manifest
 import android.annotation.SuppressLint
-import android.app.Activity
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
-import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.lifecycleScope
-import com.google.android.gms.auth.api.identity.AuthorizationRequest
-import com.google.android.gms.auth.api.identity.Identity
-import com.google.android.gms.common.api.Scope
-import kotlinx.coroutines.launch
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
-    private val driveSync = DriveSyncManager()
-    private var accessToken: String? = null
+    private lateinit var localStorage: LocalStorageManager
+    private var pendingBackupJson: String = "{}"
 
-    private val driveScope = Scope("https://www.googleapis.com/auth/drive.appdata")
+    // Request legacy external storage access on Android 9 and below
+    private val permissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { /* Storage Access Framework handles Android 10+ natively */ }
 
-    private val authLauncher = registerForActivityResult(
-        ActivityResultContracts.StartIntentSenderForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
-            val authResult = Identity.getAuthorizationClient(this)
-                .getAuthorizationResultFromIntent(result.data)
-            accessToken = authResult.accessToken
-            syncFromDriveToWebView()
-        } else {
-            notifySyncStatus("Local Only")
-            Toast.makeText(this, "Google Drive sign-in canceled", Toast.LENGTH_SHORT).show()
+    // Native Android Storage Access Framework: Save backup directly to Google Drive or Device Storage
+    private val createBackupLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            try {
+                contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(pendingBackupJson.toByteArray(Charsets.UTF_8))
+                }
+                notifyStatus("Backup Saved")
+                Toast.makeText(this, "Backup saved successfully!", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                notifyStatus("Backup Failed")
+                Toast.makeText(this, "Failed to save backup: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    // Native Android Storage Access Framework: Restore backup from Google Drive or Device Storage
+    private val openBackupLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val restoredJson = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                if (!restoredJson.isNullOrBlank()) {
+                    localStorage.save(restoredJson)
+                    val escaped = JSONObject.quote(restoredJson)
+                    webView.evaluateJavascript(
+                        "window.onBackupRestored && window.onBackupRestored($escaped);",
+                        null
+                    )
+                    Toast.makeText(this, "Schedule restored!", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                notifyStatus("Restore Failed")
+                Toast.makeText(this, "Failed to restore backup: ${e.message}", Toast.LENGTH_LONG).show()
+            }
         }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        localStorage = LocalStorageManager(this)
+        requestLegacyStoragePermissionIfNeeded()
 
         webView = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
-            webViewClient = object : WebViewClient() {
-                override fun onPageFinished(view: WebView?, url: String?) {
-                    authorizeGoogleDrive()
-                }
-            }
-            addJavascriptInterface(DriveJsBridge(), "AndroidDriveBridge")
+            settings.allowFileAccess = true
+            webViewClient = WebViewClient()
+            addJavascriptInterface(StorageJsBridge(), "AndroidStorageBridge")
             loadUrl("file:///android_asset/daily_routine_24h_schedule.html")
+        }
+
+        // Prevent status bar overlap
+        ViewCompat.setOnApplyWindowInsetsListener(webView) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
         }
 
         setContentView(webView)
     }
 
-    private fun authorizeGoogleDrive() {
-        val request = AuthorizationRequest.builder()
-            .setRequestedScopes(listOf(driveScope))
-            .build()
-
-        Identity.getAuthorizationClient(this)
-            .authorize(request)
-            .addOnSuccessListener { result ->
-                if (result.hasResolution()) {
-                    result.pendingIntent?.let { pendingIntent ->
-                        authLauncher.launch(IntentSenderRequest.Builder(pendingIntent).build())
-                    }
-                } else {
-                    accessToken = result.accessToken
-                    syncFromDriveToWebView()
-                }
+    private fun requestLegacyStoragePermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
+            val needed = arrayOf(
+                Manifest.permission.READ_EXTERNAL_STORAGE,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE
+            ).filter {
+                ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
             }
-            .addOnFailureListener {
-                notifySyncStatus("Local Only")
-            }
-    }
-
-    private fun syncFromDriveToWebView() {
-        val token = accessToken ?: return
-        lifecycleScope.launch {
-            val json = driveSync.loadScheduleJson(token)
-            if (json != null) {
-                val escaped = JSONObject.quote(json)
-                webView.evaluateJavascript(
-                    "window.onDriveDataLoaded && window.onDriveDataLoaded($escaped);",
-                    null
-                )
-            } else {
-                notifySyncStatus("Drive Ready")
+            if (needed.isNotEmpty()) {
+                permissionLauncher.launch(needed.toTypedArray())
             }
         }
     }
 
-    private fun notifySyncStatus(status: String) {
+    private fun notifyStatus(status: String) {
         val escaped = JSONObject.quote(status)
         runOnUiThread {
             webView.evaluateJavascript(
-                "window.onDriveSyncStatus && window.onDriveSyncStatus($escaped);",
+                "window.onStorageStatus && window.onStorageStatus($escaped);",
                 null
             )
         }
     }
 
-    inner class DriveJsBridge {
+    inner class StorageJsBridge {
         @JavascriptInterface
-        fun saveToDrive(jsonState: String) {
-            val token = accessToken ?: run {
-                notifySyncStatus("Saved Locally")
-                return
-            }
-            lifecycleScope.launch {
-                val ok = driveSync.saveScheduleJson(token, jsonState)
-                notifySyncStatus(if (ok) "Drive Synced" else "Drive Sync Failed")
+        fun saveLocalData(jsonState: String): Boolean {
+            return localStorage.save(jsonState)
+        }
+
+        @JavascriptInterface
+        fun loadLocalData(): String {
+            return localStorage.load()
+        }
+
+        @JavascriptInterface
+        fun exportBackup(jsonState: String) {
+            pendingBackupJson = jsonState
+            runOnUiThread {
+                createBackupLauncher.launch("daily_routine_backup.json")
             }
         }
 
         @JavascriptInterface
-        fun requestSync() {
-            runOnUiThread { authorizeGoogleDrive() }
+        fun importBackup() {
+            runOnUiThread {
+                openBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+            }
         }
     }
 }

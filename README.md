@@ -1,19 +1,11 @@
-# Daily Routine 24h Android App
+# Daily Routine 24h Android App (v2.0)
 
-Complete Android project containing the 24-hour (96 × 15-minute slots) daily routine HTML planner with Google Drive (`appDataFolder`) sync.
+## What's Fixed in v2.0
+1. **No More "Google Drive sign-in canceled" Errors:** Removed the unconfigured OAuth sign-in prompt that failed on debug APKs.
+2. **Native Local Data Storage (`LocalStorageManager.kt`):** Automatically saves all schedule edits and checkboxes to internal device storage (`filesDir/daily_routine_state.json`) + WebView `localStorage` + Android Auto Backup (`android:allowBackup="true"`).
+3. **Zero-Setup Google Drive & Device Backup/Restore:** Tap **Backup (Drive / Local)** or **Restore Backup** to save/load `daily_routine_backup.json` directly via Android's native Storage Access Framework (supports Google Drive and local folders with zero OAuth/SHA-1 setup).
+4. **Custom Shree Logo (`shree.png`):** Generated all Android launcher icons (`mipmap-mdpi` through `mipmap-xxxhdpi`, square & round) and embedded `shree.png` inside the app header.
 
-## Option 1: Build APK in Android Studio
-1. Unzip this folder and open it in **Android Studio**.
-2. Wait for Gradle sync to finish.
-3. Click **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
-4. Your APK will be generated at `app/build/outputs/apk/debug/app-debug.apk`.
-
-## Option 2: Build APK Automatically Without Android Studio (GitHub Actions)
-1. Upload the unzipped contents to a new GitHub repository (`main` branch).
-2. Open the **Actions** tab → **Build Android APK**.
-3. Download `DailyRoutineApp-debug-apk` from the workflow artifacts.
-
-## Enabling Google Drive Sync
-1. Open Google Cloud Console → Enable **Google Drive API**.
-2. Configure the OAuth Consent Screen with scope `https://www.googleapis.com/auth/drive.appdata`.
-3. Create an Android OAuth Client ID using package name `com.example.dailyroutine` and your SHA-1 fingerprint (`./gradlew signingReport`).
+## Build the APK
+- **Android Studio:** Open `DailyRoutineApp` → **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
+- **GitHub Actions:** Push to `main` → **Actions → Build Android APK → Download `DailyRoutineApp-v2-debug-apk`**.

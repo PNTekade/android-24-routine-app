@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -38,34 +38,42 @@
     .container { max-width: 1100px; margin: 0 auto; }
     .hero {
       background: linear-gradient(135deg, #312e81 0%, #4f46e5 52%, #0ea5e9 100%);
-      color: #fff; border-radius: 20px; padding: 24px 20px;
+      color: #fff; border-radius: 20px; padding: 22px 20px;
       box-shadow: 0 20px 45px -18px rgba(79, 70, 229, 0.5);
-      display: flex; flex-wrap: wrap; justify-content: space-between;
-      align-items: center; gap: 16px; margin-bottom: 18px;
+      display: flex; flex-direction: column; gap: 16px; margin-bottom: 18px;
     }
-    .hero-title h1 { font-size: clamp(1.4rem, 4vw, 2rem); font-weight: 800; margin-bottom: 4px; }
-    .hero-title p { font-size: 0.9rem; opacity: 0.9; max-width: 540px; }
-    .hero-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+    .hero-brand { display: flex; align-items: center; gap: 14px; }
+    .app-logo {
+      width: 56px; height: 56px; border-radius: 50%; object-fit: cover;
+      border: 2px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); flex-shrink: 0;
+    }
+    .hero-title h1 { font-size: clamp(1.35rem, 4vw, 1.9rem); font-weight: 800; margin-bottom: 2px; }
+    .hero-title p { font-size: 0.88rem; opacity: 0.92; }
     .status-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .live-clock, .sync-badge {
       background: rgba(255, 255, 255, 0.18); backdrop-filter: blur(8px);
-      padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+      padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
     }
     .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .btn {
-      border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.14);
-      color: #fff; padding: 7px 12px; border-radius: 10px; font-size: 0.82rem;
+      border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.15);
+      color: #fff; padding: 7px 12px; border-radius: 10px; font-size: 0.8rem;
       font-weight: 600; cursor: pointer;
     }
+    .btn:active { transform: scale(0.97); }
     .stats-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      display: grid; grid-template-columns: repeat(2, 1fr);
       gap: 10px; margin-bottom: 16px;
+    }
+    @media (min-width: 720px) {
+      .stats-grid { grid-template-columns: repeat(6, 1fr); }
     }
     .stat-card {
       background: var(--surface); border: 1px solid var(--border);
       border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow);
     }
-    .stat-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 700; }
+    .stat-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 700; }
     .stat-value { font-size: 1.2rem; font-weight: 800; }
     .stat-sub { font-size: 0.74rem; color: var(--text-muted); }
     .progress-card, .controls, .period-section {
@@ -132,21 +140,23 @@
 <body>
   <div class="container">
     <header class="hero">
-      <div class="hero-title">
-        <h1>24-Hour Daily Routine</h1>
-        <p>96 time-blocked 15-minute slots with automatic Google Drive cloud sync.</p>
+      <div class="hero-brand">
+        <img src="shree.png" alt="Shree Logo" class="app-logo" />
+        <div class="hero-title">
+          <h1>24-Hour Daily Routine</h1>
+          <p>96 time-blocked 15-minute slots with offline local storage &amp; Drive backup.</p>
+        </div>
       </div>
-      <div class="hero-meta">
-        <div class="status-row">
-          <div class="live-clock" id="liveClock">--:--:--</div>
-          <div class="sync-badge" id="syncStatus">Local Storage</div>
-        </div>
-        <div class="hero-actions">
-          <button class="btn" id="syncDriveBtn" type="button">Sync Drive</button>
-          <button class="btn" id="themeToggle" type="button">Dark Mode</button>
-          <button class="btn" id="jumpNowBtn" type="button">Jump to Now</button>
-          <button class="btn" id="resetBtn" type="button">Reset</button>
-        </div>
+      <div class="status-row">
+        <div class="live-clock" id="liveClock">--:--:--</div>
+        <div class="sync-badge" id="syncStatus">Saved Locally</div>
+      </div>
+      <div class="hero-actions">
+        <button class="btn" id="backupBtn" type="button">Backup (Drive / Local)</button>
+        <button class="btn" id="restoreBtn" type="button">Restore Backup</button>
+        <button class="btn" id="themeToggle" type="button">Light Mode</button>
+        <button class="btn" id="jumpNowBtn" type="button">Jump to Now</button>
+        <button class="btn" id="resetBtn" type="button">Reset</button>
       </div>
     </header>
 
@@ -195,14 +205,31 @@
       personal: { label: "Personal & Leisure", badge: "badge-personal" }
     };
 
-    const STORAGE_KEY = "daily_routine_15min_v1";
-    const THEME_KEY = "daily_routine_theme_v1";
-    let savedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    const STORAGE_KEY = "daily_routine_15min_v2";
+    const THEME_KEY = "daily_routine_theme_v2";
+    let savedState = {};
     let activeCategory = "all";
     let searchQuery = "";
 
     function setSyncBadge(text) {
       document.getElementById("syncStatus").textContent = text;
+    }
+
+    function loadInitialState() {
+      try {
+        if (window.AndroidStorageBridge) {
+          const nativeJson = window.AndroidStorageBridge.loadLocalData();
+          if (nativeJson && nativeJson.trim().startsWith("{")) {
+            savedState = JSON.parse(nativeJson);
+            localStorage.setItem(STORAGE_KEY, nativeJson);
+            setSyncBadge("Local Storage Ready");
+            return;
+          }
+        }
+        savedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      } catch (e) {
+        savedState = {};
+      }
     }
 
     function getCurrentSlotIndex() {
@@ -214,27 +241,29 @@
       const serialized = JSON.stringify(savedState);
       localStorage.setItem(STORAGE_KEY, serialized);
       updateProgress();
-      if (window.AndroidDriveBridge) {
-        setSyncBadge("Syncing to Drive...");
-        window.AndroidDriveBridge.saveToDrive(serialized);
+      if (window.AndroidStorageBridge) {
+        const ok = window.AndroidStorageBridge.saveLocalData(serialized);
+        setSyncBadge(ok ? "Saved Locally" : "Save Error");
+      } else {
+        setSyncBadge("Saved in Browser");
       }
     }
 
-    window.onDriveDataLoaded = function(driveJson) {
+    window.onBackupRestored = function(jsonStr) {
       try {
-        const parsed = JSON.parse(driveJson);
+        const parsed = JSON.parse(jsonStr);
         if (parsed && typeof parsed === "object") {
           savedState = parsed;
-          localStorage.setItem(STORAGE_KEY, driveJson);
+          saveState();
           renderSchedule();
-          setSyncBadge("Drive Synced");
+          setSyncBadge("Backup Restored");
         }
       } catch (err) {
-        setSyncBadge("Drive Sync Error");
+        setSyncBadge("Invalid Backup File");
       }
     };
 
-    window.onDriveSyncStatus = function(statusText) {
+    window.onStorageStatus = function(statusText) {
       setSyncBadge(statusText);
     };
 
@@ -312,14 +341,36 @@
       renderSchedule();
     });
     document.getElementById("searchInput").addEventListener("input", e => { searchQuery = e.target.value; renderSchedule(); });
-    document.getElementById("syncDriveBtn").addEventListener("click", () => {
-      if (window.AndroidDriveBridge) {
-        setSyncBadge("Connecting Drive...");
-        window.AndroidDriveBridge.requestSync();
+
+    document.getElementById("backupBtn").addEventListener("click", () => {
+      const serialized = JSON.stringify(savedState, null, 2);
+      if (window.AndroidStorageBridge) {
+        window.AndroidStorageBridge.exportBackup(serialized);
       } else {
-        alert("Google Drive sync works inside the Android app.");
+        const blob = new Blob([serialized], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "daily_routine_backup.json";
+        a.click();
       }
     });
+
+    document.getElementById("restoreBtn").addEventListener("click", () => {
+      if (window.AndroidStorageBridge) {
+        window.AndroidStorageBridge.importBackup();
+      } else {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = ".json,application/json";
+        input.onchange = e => {
+          const file = e.target.files[0];
+          if (!file) return;
+          file.text().then(txt => window.onBackupRestored(txt));
+        };
+        input.click();
+      }
+    });
+
     function applyTheme(theme) {
       document.documentElement.setAttribute("data-theme", theme);
       document.getElementById("themeToggle").textContent = theme === "dark" ? "Light Mode" : "Dark Mode";
@@ -338,7 +389,8 @@
       }
     });
 
-    applyTheme(localStorage.getItem(THEME_KEY) || "light");
+    applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+    loadInitialState();
     renderStats();
     renderSchedule();
     updateClock();
